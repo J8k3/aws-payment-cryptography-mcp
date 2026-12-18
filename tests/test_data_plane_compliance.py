@@ -168,6 +168,26 @@ class TestTranslatePinDataComplianceGuards:
         assert "error" not in result
         mock_client.translate_pin_data.assert_called_once()
 
+    def test_incoming_zka_attributes_reach_boto3(self, tools):
+        # DK (ZKA) inbound: that side must be ISO Format 0 (TranslatePinData API reference).
+        zka = {"RandomValue": "0123456789ABCDEF0123456789ABCDEF"}
+        with patch("apc_agent.data_plane.boto3") as mock_boto3:
+            mock_client = MagicMock()
+            mock_boto3.client.return_value = mock_client
+            mock_client.translate_pin_data.return_value = {"PinBlock": "AABBCCDDEEFF0011"}
+            result = tools["translate_pin_data"](
+                incoming_key_identifier="alias/test-zka",
+                outgoing_key_identifier="alias/test-pek-out",
+                incoming_translation_attributes={"IsoFormat0": {"PrimaryAccountNumber": "123456789012"}},
+                outgoing_translation_attributes={"IsoFormat4": {"PrimaryAccountNumber": "123456789012"}},
+                encrypted_pin_block="AABBCCDDEEFF0011",
+                incoming_zka_attributes=zka,
+            )
+        assert "error" not in result
+        kwargs = mock_client.translate_pin_data.call_args.kwargs
+        assert kwargs["IncomingZkaAttributes"] == zka
+        assert "OutgoingZkaAttributes" not in kwargs
+
 
 # ── generate_pin_data compliance guards ──────────────────────────────────────
 
