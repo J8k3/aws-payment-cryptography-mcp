@@ -110,3 +110,71 @@ class TestCatalogMatchesSdkModel:
             if op["endpoint"] != model_endpoint:
                 mismatches[name] = {"catalog": op["endpoint"], "model": model_endpoint}
         assert not mismatches, f"endpoint strings disagree with the SDK model: {mismatches}"
+
+
+# Union branches the SDK model has but the catalog does not cover yet. Each
+# needs its own reading of the API reference before it is catalogued. Remove an
+# entry when its branch is added; test_known_branch_gaps_are_still_gaps fails if
+# an entry outlives its gap.
+KNOWN_BRANCH_GAPS = {
+    ("GenerateAuthRequestCryptogram", "SessionKeyDerivationAttributes"): {"UnionPay"},
+    ("VerifyAuthRequestCryptogram", "SessionKeyDerivationAttributes"): {"UnionPay"},
+    ("ReEncryptData", "IncomingEncryptionAttributes"): {"Asymmetric"},
+    ("ReEncryptData", "OutgoingEncryptionAttributes"): {"Asymmetric"},
+    ("VerifyPinData", "VerificationAttributes"): {"StoredPinBlock"},
+}
+
+
+def _union_coverage(catalog_ops, service_model):
+    """Yield (op, field, model_branches, covered_branches) for every union input."""
+    for name, op in catalog_ops.items():
+        if name not in service_model.operation_names:
+            continue
+        not_documented = op.get("union_branches_not_documented_for_operation", {})
+        for field, shape in service_model.operation_model(name).input_shape.members.items():
+            if not shape.metadata.get("union"):
+                continue
+            covered = set(not_documented.get(field, {}))
+            for use_case in op.get("use_cases", []):
+                branch = use_case.get("variant_path", {}).get(field)
+                if branch:
+                    covered.add(branch)
+                listed = use_case.get("behavioral_dimensions", {}).get(field)
+                if isinstance(listed, list):
+                    covered.update(listed)
+            yield name, field, set(shape.members), covered
+
+
+class TestUnionBranchCoverage:
+    def test_every_union_branch_is_covered(self, catalog_ops, service_model):
+        # Union branches drift silently too: AWS added ZkaEncrypt/ZkaDecrypt and
+        # ZkaGenerate/ZkaVerify to EncryptData, DecryptData, GenerateMac and
+        # VerifyMac, and neither field-list test could see it.
+        missing = {}
+        for name, field, model, covered in _union_coverage(catalog_ops, service_model):
+            gap = model - covered - KNOWN_BRANCH_GAPS.get((name, field), set())
+            if gap:
+                missing[f"{name}.{field}"] = sorted(gap)
+        assert not missing, (
+            f"Union branches in the SDK model with no catalog use case: {missing}. "
+            "Add a use case for each branch, or list it under "
+            "union_branches_not_documented_for_operation with the reason."
+        )
+
+    def test_catalog_branches_exist_in_sdk_model(self, catalog_ops, service_model):
+        phantom = {}
+        for name, field, model, covered in _union_coverage(catalog_ops, service_model):
+            extra = covered - model
+            if extra:
+                phantom[f"{name}.{field}"] = sorted(extra)
+        assert not phantom, f"Catalog names union branches the SDK model lacks: {phantom}"
+
+    def test_known_branch_gaps_are_still_gaps(self, catalog_ops, service_model):
+        stale = {}
+        coverage = {(n, f): (m, c) for n, f, m, c in _union_coverage(catalog_ops, service_model)}
+        for key, branches in KNOWN_BRANCH_GAPS.items():
+            model, covered = coverage.get(key, (set(), set()))
+            closed = {b for b in branches if b in covered or b not in model}
+            if closed:
+                stale[f"{key[0]}.{key[1]}"] = sorted(closed)
+        assert not stale, f"Remove these from KNOWN_BRANCH_GAPS, they are covered now: {stale}"
