@@ -55,12 +55,16 @@
     "dk_zka_pac_session_key": {
       "status": "documented",
       "supported_operations": [
-        "TranslatePinData"
+        "DecryptData",
+        "EncryptData",
+        "GenerateMac",
+        "TranslatePinData",
+        "VerifyMac"
       ],
       "notes": [
-        "DK (ZKA) PAC session key derivation, per the TranslatePinData API reference.",
-        "The SDK model also has ZKA branches in EncryptData, DecryptData, GenerateMac and VerifyMac; those are not yet catalogued here.",
-        "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_TranslatePinData.html"
+        "DK (ZKA) session key derivation: a 32-hex RandomValue derives the session key from a DK (ZKA) master key.",
+        "The key must be a DK (ZKA) key: KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY, KeyModesOfUse DeriveKey.",
+        "Sources: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_DecryptData.html, https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_EncryptData.html, https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_GenerateMac.html, https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_TranslatePinData.html, https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_VerifyMac.html"
       ]
     }
   },
@@ -211,6 +215,62 @@
               ]
             }
           }
+        },
+        "ZkaEncrypt": {
+          "status": "documented",
+          "data_type": "ZkaEncryptAttributes",
+          "fields": {
+            "Mode": {
+              "type": "enum",
+              "values": [
+                "CBC"
+              ]
+            },
+            "InitializationVector": {
+              "type": "hex_string",
+              "status": "documented_with_internal_inconsistency",
+              "notes": [
+                "Optional; defaults to zero when omitted.",
+                "The prose says the value must be 16 hexadecimal characters, but the documented length constraint and pattern allow 16 or 32."
+              ]
+            },
+            "RandomValue": {
+              "type": "hex_string",
+              "length": 32,
+              "notes": [
+                "Optional. If omitted, AWS Payment Cryptography generates one and returns it in the EncryptData response."
+              ]
+            }
+          },
+          "source": "https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ZkaEncryptAttributes.html"
+        },
+        "ZkaDecrypt": {
+          "status": "documented",
+          "data_type": "ZkaDecryptAttributes",
+          "fields": {
+            "Mode": {
+              "type": "enum",
+              "values": [
+                "CBC"
+              ]
+            },
+            "RandomValue": {
+              "type": "hex_string",
+              "length": 32,
+              "notes": [
+                "Required: the value received from the encrypting party."
+              ]
+            },
+            "InitializationVector": {
+              "type": "hex_string",
+              "status": "documented_with_internal_inconsistency",
+              "notes": [
+                "Optional; defaults to zero when omitted.",
+                "The prose says the value must be 16 hexadecimal characters, but the documented length constraint and pattern allow 16 or 32."
+              ]
+            }
+          },
+          "source": "https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ZkaDecryptAttributes.html"
         }
       }
     },
@@ -247,6 +307,46 @@
         "EmvMac": {
           "status": "documented",
           "data_type": "MacAlgorithmEmv"
+        },
+        "ZkaGenerate": {
+          "status": "documented",
+          "data_type": "MacAlgorithmZkaGenerate",
+          "fields": {
+            "Algorithm": {
+              "type": "enum",
+              "values": [
+                "ISO9797_ALGORITHM3"
+              ]
+            },
+            "RandomValue": {
+              "type": "hex_string",
+              "length": 32,
+              "notes": [
+                "Optional. If omitted, AWS Payment Cryptography generates one and returns it in the GenerateMac response."
+              ]
+            }
+          },
+          "source": "https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_MacAlgorithmZkaGenerate.html"
+        },
+        "ZkaVerify": {
+          "status": "documented",
+          "data_type": "MacAlgorithmZkaVerify",
+          "fields": {
+            "Algorithm": {
+              "type": "enum",
+              "values": [
+                "ISO9797_ALGORITHM3"
+              ]
+            },
+            "RandomValue": {
+              "type": "hex_string",
+              "length": 32,
+              "notes": [
+                "Required: the value received from the generating party."
+              ]
+            }
+          },
+          "source": "https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_MacAlgorithmZkaVerify.html"
         }
       },
       "embedded_dimensions": {
@@ -507,11 +607,33 @@
               "CBC"
             ]
           }
+        },
+        {
+          "id": "decrypt-dk-zka",
+          "status": "documented",
+          "variant_path": {
+            "DecryptionAttributes": "ZkaDecrypt"
+          },
+          "behavioral_dimensions": {
+            "Mode": [
+              "CBC"
+            ]
+          },
+          "notes": [
+            "The key must be a DK (ZKA) key: KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY, KeyModesOfUse DeriveKey.",
+            "RandomValue is required: the value the encrypting party received from EncryptData.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_DecryptData.html"
+          ]
         }
       ],
       "source_reference": {
         "operation_page": 3,
         "union_type": "EncryptionDecryptionAttributes"
+      },
+      "union_branches_not_documented_for_operation": {
+        "DecryptionAttributes": {
+          "ZkaEncrypt": "The shared union shape accepts ZkaEncrypt, but the API reference documents it only for the opposite operation; DecryptData documents ZkaDecrypt."
+        }
       }
     },
     {
@@ -600,11 +722,33 @@
               "CBC"
             ]
           }
+        },
+        {
+          "id": "encrypt-dk-zka",
+          "status": "documented",
+          "variant_path": {
+            "EncryptionAttributes": "ZkaEncrypt"
+          },
+          "behavioral_dimensions": {
+            "Mode": [
+              "CBC"
+            ]
+          },
+          "notes": [
+            "The key must be a DK (ZKA) key: KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY, KeyModesOfUse DeriveKey.",
+            "The response returns RandomValue only for ZkaEncrypt; it echoes the request's RandomValue when one was provided.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_EncryptData.html"
+          ]
         }
       ],
       "source_reference": {
         "operation_page": 9,
         "union_type": "EncryptionDecryptionAttributes"
+      },
+      "union_branches_not_documented_for_operation": {
+        "EncryptionAttributes": {
+          "ZkaDecrypt": "The shared union shape accepts ZkaDecrypt, but the API reference documents it only for the opposite operation; EncryptData documents ZkaEncrypt."
+        }
       }
     },
     {
@@ -898,11 +1042,34 @@
               "ApplicationTransactionCounter"
             ]
           }
+        },
+        {
+          "id": "generate-mac-dk-zka",
+          "status": "documented",
+          "variant_path": {
+            "GenerationAttributes": "ZkaGenerate"
+          },
+          "behavioral_dimensions": {
+            "Algorithm": [
+              "ISO9797_ALGORITHM3"
+            ]
+          },
+          "notes": [
+            "The key must be a DK (ZKA) key: KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY, KeyModesOfUse DeriveKey.",
+            "MacLength: 8 or 16 hexadecimal characters.",
+            "The response returns RandomValue only for ZkaGenerate; it echoes the request's RandomValue when one was provided.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_GenerateMac.html"
+          ]
         }
       ],
       "source_reference": {
         "operation_page": 25,
         "union_type": "MacAttributes"
+      },
+      "union_branches_not_documented_for_operation": {
+        "GenerationAttributes": {
+          "ZkaVerify": "The shared union shape accepts ZkaVerify, but the API reference documents it only for the opposite operation; GenerateMac documents ZkaGenerate."
+        }
       }
     },
     {
@@ -1836,11 +2003,34 @@
               "ApplicationTransactionCounter"
             ]
           }
+        },
+        {
+          "id": "verify-mac-dk-zka",
+          "status": "documented",
+          "variant_path": {
+            "VerificationAttributes": "ZkaVerify"
+          },
+          "behavioral_dimensions": {
+            "Algorithm": [
+              "ISO9797_ALGORITHM3"
+            ]
+          },
+          "notes": [
+            "The key must be a DK (ZKA) key: KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY, KeyModesOfUse DeriveKey.",
+            "MacLength: 8 or 16 hexadecimal characters, and the number of hexadecimal characters in Mac must equal it.",
+            "RandomValue is required: the value the generating party received from GenerateMac.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_VerifyMac.html"
+          ]
         }
       ],
       "source_reference": {
         "operation_page": 74,
         "union_type": "MacAttributes"
+      },
+      "union_branches_not_documented_for_operation": {
+        "VerificationAttributes": {
+          "ZkaGenerate": "The shared union shape accepts ZkaGenerate, but the API reference documents it only for the opposite operation; VerifyMac documents ZkaVerify."
+        }
       }
     },
     {
