@@ -84,6 +84,12 @@ codex mcp add apc-agent --env AWS_REGION=us-east-1 -- apc-agent
 
 AWS credentials are consumed via the standard boto3 chain: IAM role, `~/.aws/credentials`, or environment variables. Set `AWS_REGION` to the region where your APC resources live.
 
+**Verifying a release download.** The `.mcpb` bundles published after v1.2.0 carry a signed [GitHub artifact attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) (SLSA build provenance) from the release workflow that built them. Check one before installing it:
+
+```bash
+gh attestation verify aws-payment-cryptography-mcp-<version>.mcpb -R J8k3/aws-payment-cryptography-mcp
+```
+
 See [`EXAMPLES.md`](EXAMPLES.md) for end-to-end session excerpts — one per workflow — showing exact prompts, tool calls, and results.
 
 ---
