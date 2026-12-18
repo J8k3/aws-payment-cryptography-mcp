@@ -158,6 +158,8 @@ def register_data_plane_tools(mcp: FastMCP) -> None:
         incoming_as2805_attributes: dict | None = None,
         incoming_wrapped_key: dict | None = None,
         outgoing_wrapped_key: dict | None = None,
+        incoming_zka_attributes: dict | None = None,
+        outgoing_zka_attributes: dict | None = None,
     ) -> dict:
         """
         Call this when implementing acquirer PIN routing, verifying a PIN translation
@@ -183,6 +185,14 @@ def register_data_plane_tools(mcp: FastMCP) -> None:
         incoming_as2805_attributes (when incoming block uses AS2805 format):
           {"SessionKeyDerivationAttributes": {...}}
 
+        incoming_zka_attributes / outgoing_zka_attributes (DK (ZKA) PAC session key derivation):
+          {"RandomValue": "<32 hex chars>"}
+          The DK (ZKA) key has KeyUsage TR31_11_ZKA_MASTER_KEY, TDES_2KEY, mode DeriveKey.
+          Only one side may use a DK (ZKA) key, that side's PIN block must be ISO Format 0,
+          and it cannot be combined with incoming_as2805_attributes. Incoming attributes are
+          required when the incoming key is DK (ZKA); outgoing ones are optional, and the
+          response then returns the RandomValue used for the outgoing session key.
+
         incoming_wrapped_key / outgoing_wrapped_key (dynamic key — TR-31 block passed directly):
           {"WrappedKeyMaterial": {"Tr31KeyBlock": "<TR-31 block>"}, "KeyCheckValueAlgorithm": "CMAC"}
 
@@ -197,6 +207,8 @@ def register_data_plane_tools(mcp: FastMCP) -> None:
             incoming_as2805_attributes: Required when incoming block uses AS2805 format
             incoming_wrapped_key: Optional TR-31 wrapped incoming PEK
             outgoing_wrapped_key: Optional TR-31 wrapped outgoing PEK
+            incoming_zka_attributes: Required when incoming key is a DK (ZKA) key
+            outgoing_zka_attributes: Optional, only when outgoing key is a DK (ZKA) key
         """
         incoming_format = _extract_pin_format(incoming_translation_attributes)
         outgoing_format = _extract_pin_format(outgoing_translation_attributes)
@@ -233,6 +245,10 @@ def register_data_plane_tools(mcp: FastMCP) -> None:
             params["IncomingWrappedKey"] = incoming_wrapped_key
         if outgoing_wrapped_key:
             params["OutgoingWrappedKey"] = outgoing_wrapped_key
+        if incoming_zka_attributes:
+            params["IncomingZkaAttributes"] = incoming_zka_attributes
+        if outgoing_zka_attributes:
+            params["OutgoingZkaAttributes"] = outgoing_zka_attributes
 
         return _call(client().translate_pin_data, **params)
 
