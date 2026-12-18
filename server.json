@@ -3,7 +3,7 @@
   "name": "io.github.J8k3/aws-payment-cryptography-mcp",
   "title": "AWS Payment Cryptography",
   "description": "AWS Payment Cryptography via MCP — keys, PIN/MAC/CVV/ARQC, PCI guards, HSM migration analysis.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "websiteUrl": "https://github.com/J8k3/aws-payment-cryptography-mcp",
   "repository": {
     "url": "https://github.com/J8k3/aws-payment-cryptography-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/J8k3/aws-payment-cryptography-mcp/releases/download/v1.2.0/aws-payment-cryptography-mcp-1.2.0.mcpb",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "fileSha256": "28e8e4e171d636309b36f9ba817d4c0e2cbe784fbaf0fc1afdeedd6e633d39ab",
       "transport": {
         "type": "stdio"
