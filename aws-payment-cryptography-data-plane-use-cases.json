@@ -51,6 +51,17 @@
         "TranslatePinData",
         "TranslateKeyMaterial"
       ]
+    },
+    "dk_zka_pac_session_key": {
+      "status": "documented",
+      "supported_operations": [
+        "TranslatePinData"
+      ],
+      "notes": [
+        "DK (ZKA) PAC session key derivation, per the TranslatePinData API reference.",
+        "The SDK model also has ZKA branches in EncryptData, DecryptData, GenerateMac and VerifyMac; those are not yet catalogued here.",
+        "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_TranslatePinData.html"
+      ]
     }
   },
   "documentation_caveats": [
@@ -1226,7 +1237,7 @@
     {
       "name": "TranslatePinData",
       "endpoint": "POST /pindata/translate",
-      "purpose": "Translate encrypted PIN blocks across ISO 9564 and AS2805 formats and across PEK, BDK/DUKPT, dynamic key, or ECDH protection contexts.",
+      "purpose": "Translate encrypted PIN blocks across ISO 9564 and AS2805 formats and across PEK, BDK/DUKPT, dynamic key, ECDH, or DK (ZKA) PAC session key protection contexts.",
       "status": "documented",
       "required_fields": [
         "EncryptedPinBlock",
@@ -1239,21 +1250,25 @@
         "IncomingAs2805Attributes",
         "IncomingDukptAttributes",
         "IncomingWrappedKey",
+        "IncomingZkaAttributes",
         "OutgoingDukptAttributes",
-        "OutgoingWrappedKey"
+        "OutgoingWrappedKey",
+        "OutgoingZkaAttributes"
       ],
       "transport_modes": {
         "incoming": [
           "static_pek_or_bdk",
           "dukpt_bdk",
           "dynamic_wrapped_pek",
-          "ecdh_derived_key"
+          "ecdh_derived_key",
+          "dk_zka_derived_session_key"
         ],
         "outgoing": [
           "static_pek_or_bdk",
           "dukpt_bdk",
           "dynamic_wrapped_pek",
-          "ecdh_derived_key"
+          "ecdh_derived_key",
+          "dk_zka_derived_session_key"
         ]
       },
       "use_cases": [
@@ -1474,6 +1489,39 @@
           },
           "notes": [
             "Subject to the documented legacy PAN length caveat for ISO format 4."
+          ]
+        },
+        {
+          "id": "translate-pin-dk-zka-incoming-isoformat0",
+          "status": "documented",
+          "variant_path": {
+            "IncomingKeyIdentifier": "DK (ZKA) key",
+            "IncomingTranslationAttributes": "IsoFormat0",
+            "IncomingZkaAttributes": "RandomValue"
+          },
+          "notes": [
+            "IncomingZkaAttributes is required when the incoming key is a DK (ZKA) key and cannot be used with any other incoming key.",
+            "The DK (ZKA) key must have KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY and KeyModesOfUse DeriveKey.",
+            "Only one side of the translation can use a DK (ZKA) key, and that side's PIN block must use ISO 9564 format 0.",
+            "A DK (ZKA) key cannot be used in a translation that specifies IncomingAs2805Attributes.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_TranslatePinData.html"
+          ]
+        },
+        {
+          "id": "translate-pin-dk-zka-outgoing-isoformat0",
+          "status": "documented",
+          "variant_path": {
+            "OutgoingKeyIdentifier": "DK (ZKA) key",
+            "OutgoingTranslationAttributes": "IsoFormat0",
+            "OutgoingZkaAttributes": "RandomValue (optional)"
+          },
+          "notes": [
+            "OutgoingZkaAttributes is optional and allowed only when the outgoing key is a DK (ZKA) key.",
+            "The response returns RandomValue (32 hex characters), the random value used to derive the outgoing PIN block session key, only when the outgoing key is a DK (ZKA) key.",
+            "The DK (ZKA) key must have KeyUsage TR31_11_ZKA_MASTER_KEY, KeyAlgorithm TDES_2KEY and KeyModesOfUse DeriveKey.",
+            "Only one side of the translation can use a DK (ZKA) key, and that side's PIN block must use ISO 9564 format 0.",
+            "A DK (ZKA) key cannot be used in a translation that specifies IncomingAs2805Attributes.",
+            "Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_TranslatePinData.html"
           ]
         }
       ],

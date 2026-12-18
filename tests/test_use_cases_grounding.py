@@ -79,6 +79,27 @@ class TestCatalogMatchesSdkModel:
             "shape gained a required member."
         )
 
+    def test_optional_fields_match_sdk_model(self, catalog_ops, service_model):
+        # Optional members drift silently: AWS added IncomingZkaAttributes and
+        # OutgoingZkaAttributes to TranslatePinData and nothing here noticed.
+        mismatches = {}
+        for name, op in catalog_ops.items():
+            if name not in service_model.operation_names:
+                continue  # reported by the existence test
+            shape = service_model.operation_model(name).input_shape
+            model_optional = set(shape.members) - set(shape.required_members)
+            catalog_optional = set(op.get("optional_fields", []))
+            if model_optional != catalog_optional:
+                mismatches[name] = {
+                    "catalog_only": sorted(catalog_optional - model_optional),
+                    "model_only": sorted(model_optional - catalog_optional),
+                }
+        assert not mismatches, (
+            f"optional_fields disagree with the SDK model: {mismatches}. "
+            "model_only fields mean the service gained a request member: add it "
+            "to the catalog (and check the MCP tool exposes it)."
+        )
+
     def test_endpoints_match_sdk_model(self, catalog_ops, service_model):
         mismatches = {}
         for name, op in catalog_ops.items():
