@@ -423,6 +423,7 @@
       "type": "union",
       "values": [
         "Ibm3624Pin",
+        "StoredPinBlock",
         "VisaPin"
       ]
     },
@@ -472,6 +473,7 @@
         "Emv2000",
         "EmvCommon",
         "Mastercard",
+        "UnionPay",
         "Visa"
       ]
     },
@@ -485,6 +487,7 @@
     "re_encryption_attributes": {
       "type": "union",
       "values": [
+        "Asymmetric",
         "Dukpt",
         "Symmetric"
       ]
@@ -830,6 +833,7 @@
               "Emv2000",
               "EmvCommon",
               "Mastercard",
+              "UnionPay",
               "Visa"
             ]
           },
@@ -837,7 +841,8 @@
             "TDES E0 keys only: the operation rejects every AES E0 key (AES-128 and AES-256, under all session-key derivation modes) with an invalid-key-algorithm error. This is asymmetric with VerifyAuthRequestCryptogram, which requires AES-256 E0 for AES ARQC verification — net effect: APC cannot mint an AES ARQC. Verified live (us-east-1, 2026-07); not documented in the public API reference.",
             "The E0 key must be created/imported with DeriveKey mode; NoRestrictions is rejected by this operation specifically.",
             "TransactionData must arrive pre-padded (ISO 9797-1 method 2: append 0x80 then 0x00 to an 8-byte boundary), exactly as on the verify side.",
-            "PrimaryAccountNumber and PanSequenceNumber are required members INSIDE each SessionKeyDerivationAttributes union branch, not top-level fields (per the SDK service model). Amex and Visa branches take only PAN+PSN — no ApplicationTransactionCounter member exists for them; Emv2000/EmvCommon add required ATC; Mastercard adds required ATC and UnpredictableNumber."
+            "PrimaryAccountNumber and PanSequenceNumber are required members INSIDE each SessionKeyDerivationAttributes union branch, not top-level fields (per the SDK service model). Amex and Visa branches take only PAN+PSN — no ApplicationTransactionCounter member exists for them; Emv2000/EmvCommon add required ATC; Mastercard adds required ATC and UnpredictableNumber.",
+            "UnionPay (SessionKeyUnionPay) derives the session key for ARQC generation and verification; it requires PrimaryAccountNumber (12 to 19 digits), PanSequenceNumber (2 digits, 00 if unused) and ApplicationTransactionCounter (4 hex characters). Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_SessionKeyUnionPay.html"
           ]
         }
       ],
@@ -1336,12 +1341,55 @@
             "IncomingEncryptionAttributes": "Dukpt",
             "OutgoingEncryptionAttributes": "Dukpt"
           }
+        },
+        {
+          "id": "reencrypt-asymmetric-to-symmetric",
+          "status": "documented",
+          "variant_path": {
+            "IncomingEncryptionAttributes": "Asymmetric",
+            "OutgoingEncryptionAttributes": "Symmetric"
+          },
+          "behavioral_dimensions": {
+            "PaddingType": [
+              "PKCS1",
+              "OAEP_SHA1",
+              "OAEP_SHA256",
+              "OAEP_SHA512"
+            ]
+          },
+          "notes": [
+            "The RSA key can be on either the incoming or the outgoing side, paired with a symmetric key on the other side. Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ReEncryptData.html",
+            "The Asymmetric branch says a PaddingType must be specified (PKCS1, OAEP_SHA1, OAEP_SHA256, OAEP_SHA512), but the SDK model marks PaddingType optional. Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ReEncryptionAttributes.html"
+          ]
+        },
+        {
+          "id": "reencrypt-symmetric-to-asymmetric",
+          "status": "documented",
+          "variant_path": {
+            "IncomingEncryptionAttributes": "Symmetric",
+            "OutgoingEncryptionAttributes": "Asymmetric"
+          },
+          "behavioral_dimensions": {
+            "PaddingType": [
+              "PKCS1",
+              "OAEP_SHA1",
+              "OAEP_SHA256",
+              "OAEP_SHA512"
+            ]
+          },
+          "notes": [
+            "The RSA key can be on either the incoming or the outgoing side, paired with a symmetric key on the other side. Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ReEncryptData.html",
+            "The Asymmetric branch says a PaddingType must be specified (PKCS1, OAEP_SHA1, OAEP_SHA256, OAEP_SHA512), but the SDK model marks PaddingType optional. Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_ReEncryptionAttributes.html"
+          ]
         }
       ],
       "source_reference": {
         "operation_page": 45,
         "union_type": "ReEncryptionAttributes"
-      }
+      },
+      "undocumented_combinations": [
+        "Asymmetric paired with Dukpt or with Asymmetric: the shared union shape accepts them, but the API reference documents RSA only paired with a symmetric key."
+      ]
     },
     {
       "name": "TranslateKeyMaterial",
@@ -1755,9 +1803,13 @@
               "Emv2000",
               "EmvCommon",
               "Mastercard",
+              "UnionPay",
               "Visa"
             ]
-          }
+          },
+          "notes": [
+            "UnionPay (SessionKeyUnionPay) derives the session key for ARQC generation and verification; it requires PrimaryAccountNumber (12 to 19 digits), PanSequenceNumber (2 digits, 00 if unused) and ApplicationTransactionCounter (4 hex characters). Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_SessionKeyUnionPay.html"
+          ]
         },
         {
           "id": "verify-arqc-and-generate-arpc-method1",
@@ -1775,9 +1827,13 @@
               "Emv2000",
               "EmvCommon",
               "Mastercard",
+              "UnionPay",
               "Visa"
             ]
-          }
+          },
+          "notes": [
+            "UnionPay (SessionKeyUnionPay) derives the session key for ARQC generation and verification; it requires PrimaryAccountNumber (12 to 19 digits), PanSequenceNumber (2 digits, 00 if unused) and ApplicationTransactionCounter (4 hex characters). Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_SessionKeyUnionPay.html"
+          ]
         },
         {
           "id": "verify-arqc-and-generate-arpc-method2",
@@ -1795,9 +1851,13 @@
               "Emv2000",
               "EmvCommon",
               "Mastercard",
+              "UnionPay",
               "Visa"
             ]
-          }
+          },
+          "notes": [
+            "UnionPay (SessionKeyUnionPay) derives the session key for ARQC generation and verification; it requires PrimaryAccountNumber (12 to 19 digits), PanSequenceNumber (2 digits, 00 if unused) and ApplicationTransactionCounter (4 hex characters). Source: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_SessionKeyUnionPay.html"
+          ]
         }
       ],
       "source_reference": {
@@ -2067,7 +2127,8 @@
             ],
             "PinBlockFormat_prose_supported_values": [
               "ISO_FORMAT_0",
-              "ISO_FORMAT_3"
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
             ]
           }
         },
@@ -2086,9 +2147,53 @@
             ],
             "PinBlockFormat_prose_supported_values": [
               "ISO_FORMAT_0",
-              "ISO_FORMAT_3"
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
             ]
           }
+        },
+        {
+          "id": "verify-pin-stored-pin-block",
+          "status": "documented",
+          "variant_path": {
+            "VerificationAttributes": "StoredPinBlock"
+          },
+          "behavioral_dimensions": {
+            "PinBlockFormat_valid_values_list": [
+              "ISO_FORMAT_0",
+              "ISO_FORMAT_1",
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
+            ],
+            "PinBlockFormat_prose_supported_values": [
+              "ISO_FORMAT_0",
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
+            ],
+            "StoredPinBlockFormat_valid_values_list": [
+              "ISO_FORMAT_0",
+              "ISO_FORMAT_1",
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
+            ],
+            "StoredPinBlockFormat_prose_supported_values": [
+              "ISO_FORMAT_0",
+              "ISO_FORMAT_3",
+              "ISO_FORMAT_4"
+            ]
+          },
+          "field_status": {
+            "StoredPinBlock.PinBlockFormat": "documented_with_internal_inconsistency"
+          },
+          "notes": [
+            "Compares the PIN in the incoming EncryptedPinBlock with the PIN in a stored encrypted PIN block (StoredPinBlock.EncryptedPinBlock, 16 to 32 hex characters).",
+            "Both VerificationKeyIdentifier and EncryptionKeyIdentifier must be PIN Encryption Keys (PEKs): a TDES PEK for ISO_FORMAT_0 or ISO_FORMAT_3 PIN blocks, an AES PEK for ISO_FORMAT_4. The stored block is encrypted under VerificationKeyIdentifier.",
+            "PrimaryAccountNumber is required (the full PAN, 12 to 19 digits). DUKPT is not supported. PinDataLength is not used; the whole PIN is compared.",
+            "The stored block's format can differ from the request's PinBlockFormat.",
+            "12-digit PAN with ISO_FORMAT_4 against ISO_FORMAT_0 or ISO_FORMAT_3: build the format 0/3 block with a 0 followed by the first 11 PAN digits as its PAN field; a block built from the 12-digit PAN as given gives an unreliable result (usually VerificationFailedException, and for some PANs a different PIN can verify).",
+            "StoredPinBlock.PinBlockFormat prose says it must be ISO_FORMAT_0, ISO_FORMAT_3 or ISO_FORMAT_4, but its valid values also list ISO_FORMAT_1.",
+            "Sources: https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_StoredPinBlockVerification.html, https://docs.aws.amazon.com/payment-cryptography/latest/DataAPIReference/API_VerifyPinData.html"
+          ]
         }
       ],
       "embedded_dimensions": {

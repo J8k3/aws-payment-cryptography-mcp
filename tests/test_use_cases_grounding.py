@@ -112,17 +112,12 @@ class TestCatalogMatchesSdkModel:
         assert not mismatches, f"endpoint strings disagree with the SDK model: {mismatches}"
 
 
-# Union branches the SDK model has but the catalog does not cover yet. Each
-# needs its own reading of the API reference before it is catalogued. Remove an
+# Union branches the SDK model has but the catalog does not cover yet (empty
+# when the catalog is complete). Each needs its own reading of the API
+# reference before it is catalogued. Remove an
 # entry when its branch is added; test_known_branch_gaps_are_still_gaps fails if
 # an entry outlives its gap.
-KNOWN_BRANCH_GAPS = {
-    ("GenerateAuthRequestCryptogram", "SessionKeyDerivationAttributes"): {"UnionPay"},
-    ("VerifyAuthRequestCryptogram", "SessionKeyDerivationAttributes"): {"UnionPay"},
-    ("ReEncryptData", "IncomingEncryptionAttributes"): {"Asymmetric"},
-    ("ReEncryptData", "OutgoingEncryptionAttributes"): {"Asymmetric"},
-    ("VerifyPinData", "VerificationAttributes"): {"StoredPinBlock"},
-}
+KNOWN_BRANCH_GAPS: dict = {}
 
 
 def _union_coverage(catalog_ops, service_model):
