@@ -12,8 +12,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -36,8 +36,8 @@ jobs:
       attestations: write      # actions/attest: stores the attestation on the repo
       artifact-metadata: write # actions/attest: creates the artifact storage record
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
       - name: Install mcpb
@@ -71,7 +71,7 @@ jobs:
       id-token: write   # OIDC auth to the MCP registry (no secret needed)
       contents: write   # commit the synced server.json back to master
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: master
       - name: Pin server.json to this release (version, .mcpb URL, sha256)
