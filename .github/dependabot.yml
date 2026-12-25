@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # Keep the actions used in CI current. A monthly grouped PR replaces
+  # finding stale or deprecated action versions by hand.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
