@@ -12,10 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install dependencies
@@ -38,10 +38,10 @@ jobs:
       attestations: write      # actions/attest: stores the attestation on the repo
       artifact-metadata: write # actions/attest: creates the artifact storage record
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
           # No package cache in the release job (cache poisoning).
@@ -59,7 +59,7 @@ jobs:
       # Public Good instance, recorded in its transparency log). Verify with:
       # gh attestation verify <file>.mcpb -R J8k3/aws-payment-cryptography-mcp
       - name: Attest build provenance
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: "aws-payment-cryptography-mcp-${{ steps.version.outputs.version }}.mcpb"
       - name: Create GitHub Release
@@ -80,7 +80,7 @@ jobs:
       id-token: write   # OIDC auth to the MCP registry (no secret needed)
       contents: write   # commit the synced server.json back to master
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: master
       - name: Pin server.json to this release (version, .mcpb URL, sha256)
