@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -37,16 +39,22 @@ jobs:
       artifact-metadata: write # actions/attest: creates the artifact storage record
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
+          # No package cache in the release job (cache poisoning).
+          package-manager-cache: false
       - name: Install mcpb
         run: npm install -g @anthropic-ai/mcpb@2.1.2
       - name: Extract version from tag
         id: version
         run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - name: Pack extension
-        run: mcpb pack . "aws-payment-cryptography-mcp-${{ steps.version.outputs.version }}.mcpb"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: mcpb pack . "aws-payment-cryptography-mcp-${VERSION}.mcpb"
       # Signed SLSA build provenance for the .mcpb (public repo: Sigstore
       # Public Good instance, recorded in its transparency log). Verify with:
       # gh attestation verify <file>.mcpb -R J8k3/aws-payment-cryptography-mcp
@@ -57,11 +65,12 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh release delete "${{ github.ref_name }}" --yes 2>/dev/null || true
-          gh release create "${{ github.ref_name }}" \
-            "aws-payment-cryptography-mcp-${{ steps.version.outputs.version }}.mcpb" \
-            --title "AWS Payment Cryptography MCP ${{ github.ref_name }}" \
+          gh release delete "$GITHUB_REF_NAME" --yes 2>/dev/null || true
+          gh release create "$GITHUB_REF_NAME" \
+            "aws-payment-cryptography-mcp-${VERSION}.mcpb" \
+            --title "AWS Payment Cryptography MCP $GITHUB_REF_NAME" \
             --generate-notes
 
   publish-mcp-registry:
