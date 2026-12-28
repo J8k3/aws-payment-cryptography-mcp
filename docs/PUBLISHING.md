@@ -13,11 +13,13 @@ under the namespace **`io.github.J8k3/aws-payment-cryptography-mcp`**, distribut
 1. Downloads the release's `.mcpb`, computes its SHA-256, and **pins `server.json`** for that
    release — `version`, `packages[].version`, `packages[].identifier` (the `.mcpb` download URL),
    and `packages[].fileSha256`.
-2. Authenticates with **GitHub OIDC** (`mcp-publisher login github-oidc`) — no secret required,
+2. Installs `mcp-publisher` at a pinned version and checks its SHA-256 before running it
+   (see "Updating mcp-publisher" below).
+3. Authenticates with **GitHub OIDC** (`mcp-publisher login github-oidc`), with no secret required,
    just the job's `id-token: write` permission; the `io.github.J8k3` namespace is authorized by
    the repo owner.
-3. Runs `mcp-publisher publish`.
-4. Commits the pinned `server.json` back to `master` so the repo reflects the last-published state.
+4. Runs `mcp-publisher publish`.
+5. Commits the pinned `server.json` back to `master` so the repo reflects the last-published state.
 
 So the normal flow is just: **`chore: bump version` → tag `vX.Y.Z` → push tag.** The registry
 entry updates itself. Verify with:
@@ -28,6 +30,21 @@ curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=aws-payment-
 
 > Namespace note: if OIDC ever rejects `io.github.J8k3` on capitalization, lowercase it to
 > `io.github.j8k3/...` in `server.json` (GitHub logins are case-insensitive for auth).
+
+## Updating mcp-publisher
+
+The release workflow pins `mcp-publisher` with two values in the "Install mcp-publisher" step:
+`MCP_PUBLISHER_VERSION` and `MCP_PUBLISHER_SHA256`. To move to a newer release:
+
+```bash
+V=1.8.47   # the new version, without the leading v
+gh release download "v${V}" -R modelcontextprotocol/registry -p "registry_${V}_checksums.txt" -O - \
+  | grep ' mcp-publisher_linux_amd64.tar.gz$'
+```
+
+Put `v${V}` in `MCP_PUBLISHER_VERSION` and the printed hash in `MCP_PUBLISHER_SHA256`. The hash
+should also match the digest GitHub shows for that asset on the release page. If the step fails
+with a checksum mismatch, don't just replace the hash: find out why the file changed first.
 
 ## Manual fallback (first-time bootstrap / troubleshooting)
 
